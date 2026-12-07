@@ -68,3 +68,7 @@ lightning-jenkins.properties
 .claude/todos/
 .claude/shell-snapshots/
 .claude/worktrees/
+
+.java-version
+results-parent.ipr
+results-parent.iws
