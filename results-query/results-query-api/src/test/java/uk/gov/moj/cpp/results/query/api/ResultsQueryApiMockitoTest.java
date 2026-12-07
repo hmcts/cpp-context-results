@@ -57,6 +57,17 @@ public class ResultsQueryApiMockitoTest {
     }
 
     @Test
+    public void shouldGetHearingsDetailsInternalFromQueryView() {
+
+        final JsonEnvelope query = mock(JsonEnvelope.class);
+        final JsonEnvelope result = mock(JsonEnvelope.class);
+
+        when(resultsQueryView.getHearingsDetailsInternal(query)).thenReturn(result);
+
+        assertThat(resultsQueryApi.handleGetHearingsDetailsInternal(query), is(result));
+    }
+
+    @Test
     public void shouldGetResultsSummaryFromQueryView() throws Exception {
 
         final JsonEnvelope query = mock(JsonEnvelope.class);

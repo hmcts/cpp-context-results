@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/json/schemas/results/results.hearings-details-internal.json",
+  "type": "object",
+  "properties": {
+    "hearings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "hearing": {
+            "$ref": "http://justice.gov.uk/core/courts/hearing.json#"
+          },
+          "sharedTime": {
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "hearing",
+          "sharedTime"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "hearings"
+  ],
+  "additionalProperties": false
+}

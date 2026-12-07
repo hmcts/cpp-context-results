@@ -93,6 +93,30 @@ protocols: [ HTTP, HTTPS ]
                         schema: !include json/schema/results.hearing-details.json
                         example: !include json/results.hearing-details.json
 
+/hearingsDetails/internal:
+    get:
+        description: |
+            Return the results of several hearings in one call, each as /hearingDetails/internal/{hearingId} returns it,
+            in the order of the ids. Hearings with no stored results are left out.
+            Callers should limit how many ids they send in one call to keep the URL short enough.
+            ...
+            (mapping):
+                responseType: application/vnd.results.hearings-details-internal+json
+                name: results.get-hearings-details-internal
+            ...
+        queryParameters:
+            hearingIds:
+                description: comma separated list of hearing ids
+                type: string
+                required: true
+        responses:
+            200:
+                description: OK
+                body:
+                     application/vnd.results.hearings-details-internal+json:
+                        schema: !include json/schema/results.hearings-details-internal.json
+                        example: !include json/results.hearings-details-internal.json
+
 /informant-register/request/{requestStatus}:
   uriParameters:
         requestStatus:

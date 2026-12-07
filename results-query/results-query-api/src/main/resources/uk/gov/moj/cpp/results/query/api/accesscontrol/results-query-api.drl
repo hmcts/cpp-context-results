@@ -63,6 +63,15 @@ rule "Query - API - results.get-hearing-details-internal"
     $outcome.setSuccess(true);
 end
 
+rule "Query - API - results.get-hearings-details-internal"
+  when
+    $outcome: Outcome();
+    $action: Action(name == "results.get-hearings-details-internal");
+    eval(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups($action, resultsDetailsGroups()));
+  then
+    $outcome.setSuccess(true);
+end
+
 rule "results - Query - API - results.query.informant-register-document-request"
   when
     $outcome: Outcome();

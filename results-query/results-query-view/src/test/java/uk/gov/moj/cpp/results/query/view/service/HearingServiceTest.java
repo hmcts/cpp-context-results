@@ -3,6 +3,7 @@ package uk.gov.moj.cpp.results.query.view.service;
 import static java.util.Arrays.asList;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.Is.is;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.justice.services.test.utils.core.random.RandomGenerator.PAST_LOCAL_DATE;
 import static uk.gov.moj.cpp.results.query.view.TestTemplates.templateDefendant;
@@ -22,6 +23,7 @@ import uk.gov.justice.services.common.converter.StringToJsonObjectConverter;
 import uk.gov.moj.cpp.domains.results.shareresults.PublicHearingResulted;
 import uk.gov.moj.cpp.results.persist.HearingResultedDocumentRepository;
 import uk.gov.moj.cpp.results.persist.entity.HearingResultedDocument;
+import uk.gov.moj.cpp.results.persist.entity.HearingResultedDocumentKey;
 import uk.gov.moj.cpp.results.query.view.response.DefendantView;
 import uk.gov.moj.cpp.results.query.view.response.HearingResultSummariesView;
 import uk.gov.moj.cpp.results.query.view.response.HearingResultSummaryView;
@@ -145,6 +147,39 @@ public class HearingServiceTest {
         HearingResultsAdded result = hearingService.findHearingForHearingId(hearingId);
 
         assertThat(result.getHearing().getId(), is(hearingId));
+    }
+
+    @Test
+    public void shouldFindTheHearingsForHearingIdsInOneQueryInTheOrderOfTheIdsLeavingOutHearingsWithNoResults() {
+        final UUID hearingId1 = UUID.randomUUID();
+        final UUID hearingId2 = UUID.randomUUID();
+        final UUID hearingIdWithNoResults = UUID.randomUUID();
+        final HearingResultsAdded hearing1 = templateHearingResultsAdded();
+        final HearingResultsAdded hearing2 = templateHearingResultsAdded();
+        final HearingResultedDocument document1 = document(hearingId1, hearing1);
+        final HearingResultedDocument document2 = document(hearingId2, hearing2);
+        // The database returns the documents in any order
+        when(hearingResultedDocumentRepository.findByHearingIdsAndLatestHearingDay(asList(hearingId1, hearingIdWithNoResults, hearingId2)))
+                .thenReturn(asList(document2, document1));
+
+        final List<HearingResultsAdded> hearings = hearingService.findHearingsForHearingIds(asList(hearingId1, hearingIdWithNoResults, hearingId2));
+
+        assertThat(hearings, is(asList(hearing1, hearing2)));
+    }
+
+    @Test
+    public void shouldFindNoHearingsWithoutQueryingWhenThereAreNoHearingIds() {
+        assertThat(hearingService.findHearingsForHearingIds(new ArrayList<>()), is(new ArrayList<>()));
+        verifyNoInteractions(hearingResultedDocumentRepository);
+    }
+
+    private HearingResultedDocument document(final UUID hearingId, final HearingResultsAdded hearingResultsAdded) {
+        final HearingResultedDocument document = templateHearingResultDocument();
+        document.setId(new HearingResultedDocumentKey(hearingId, LocalDate.now()));
+        final JsonObject payloadJson = Mockito.mock(JsonObject.class);
+        when(stringToJsonObjectConverter.convert(document.getPayload())).thenReturn(payloadJson);
+        when(jsonObjectToObjectConverter.convert(payloadJson, HearingResultsAdded.class)).thenReturn(hearingResultsAdded);
+        return document;
     }
 
     @Test
