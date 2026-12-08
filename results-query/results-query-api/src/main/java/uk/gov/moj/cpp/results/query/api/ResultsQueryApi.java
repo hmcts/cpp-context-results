@@ -35,6 +35,11 @@ public class ResultsQueryApi {
         return resultsQueryView.getHearingDetailsInternal(query);
     }
 
+    @Handles("results.get-hearing-details-by-hearing-ids")
+    public JsonEnvelope handleGetHearingDetailsByHearingIds(final JsonEnvelope query) {
+        return resultsQueryView.getHearingDetailsByHearingIds(query);
+    }
+
     @Handles("results.get-defendants-tracking-status")
     public JsonEnvelope handleDefendantsTrackingStatus(final JsonEnvelope query) {
         return resultsQueryView.getDefendantsTrackingStatus(query);

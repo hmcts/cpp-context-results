@@ -65,6 +65,9 @@ public class ResultsQueryViewTest {
     private static final String RESPONSE_NAME_RESULTS_DETAILS = "results.results-details";
     private static final String RESPONSE_NAME_RESULTS_SUMMARY = "results.results-summary";
     private static final String RESPONSE_NAME_DEFENDANTS_TRACKING_STATUS = "results.get-defendants-tracking-status";
+    private static final String RESPONSE_NAME_HEARING_DETAILS_BY_HEARING_IDS = "results.get-hearing-details-by-hearing-ids";
+    private static final String FIELD_HEARING_IDS = "hearingIds";
+    private static final String FIELD_HEARINGS = "hearings";
 
     private static final UUID PERSON_ID = randomUUID();
     private static final UUID DEFENDANT_ID = randomUUID();
@@ -254,6 +257,40 @@ public class ResultsQueryViewTest {
 
         verify(hearingService).findHearingForHearingId(HEARING_ID);
         assertThat(actualHearingResults.payloadAsJsonObject(), is(notNullValue()));
+    }
+
+    @Test
+    public void shouldGetTheHearingDetailsByHearingIdsForEachHearingIdOnce() {
+        final UUID hearingId1 = randomUUID();
+        final UUID hearingId2 = randomUUID();
+        final JsonEnvelope query = envelopeFrom(metadataWithRandomUUIDAndName(), createObjectBuilder()
+                .add(FIELD_HEARING_IDS, hearingId1 + ", " + hearingId2 + COMMA + hearingId1 + COMMA)
+                .build());
+        final HearingResultsAdded hearing1 = templateHearingResultsAdded();
+        final HearingResultsAdded hearing2 = templateHearingResultsAdded();
+        when(hearingService.findHearingsForHearingIds(asList(hearingId1, hearingId2))).thenReturn(asList(hearing1, hearing2));
+        when(objectToJsonObjectConverter.convert(hearing1)).thenReturn(createObjectBuilder().add("val", "hearing 1").build());
+        when(objectToJsonObjectConverter.convert(hearing2)).thenReturn(createObjectBuilder().add("val", "hearing 2").build());
+
+        final JsonEnvelope response = resultsQueryView.getHearingDetailsByHearingIds(query);
+
+        assertThat(response.metadata().name(), is(RESPONSE_NAME_HEARING_DETAILS_BY_HEARING_IDS));
+        final JsonArray hearings = response.payloadAsJsonObject().getJsonArray(FIELD_HEARINGS);
+        assertThat(hearings.size(), is(2));
+        assertThat(hearings.getJsonObject(0).getString("val"), is("hearing 1"));
+        assertThat(hearings.getJsonObject(1).getString("val"), is("hearing 2"));
+    }
+
+    @Test
+    public void shouldGetNoHearingDetailsByHearingIdsWhenNoneOfTheHearingsHasResults() {
+        final JsonEnvelope query = envelopeFrom(metadataWithRandomUUIDAndName(), createObjectBuilder()
+                .add(FIELD_HEARING_IDS, HEARING_ID.toString())
+                .build());
+        when(hearingService.findHearingsForHearingIds(singletonList(HEARING_ID))).thenReturn(new ArrayList<>());
+
+        final JsonEnvelope response = resultsQueryView.getHearingDetailsByHearingIds(query);
+
+        assertThat(response.payloadAsJsonObject().getJsonArray(FIELD_HEARINGS).isEmpty(), is(true));
     }
 
     @Test

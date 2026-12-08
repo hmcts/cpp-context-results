@@ -1,7 +1,10 @@
 package uk.gov.moj.cpp.results.query.view.service;
 
 import static java.util.Arrays.asList;
+import static java.util.Collections.emptyList;
 import static java.util.Objects.isNull;
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toMap;
 
 import java.util.function.Supplier;
 import uk.gov.justice.core.courts.Defendant;
@@ -20,6 +23,7 @@ import uk.gov.moj.cpp.results.query.view.response.HearingResultSummaryView;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -130,6 +134,26 @@ public class HearingService {
                 () -> String.format("findHearingForHearingIdAndHearingDate cant find hearing %s and date %s ", hearingId, hearingDate));
     }
 
+    /**
+     * The latest hearing day's results of each of the hearings, read in one query, in the order of the ids. A hearing
+     * with no stored results is left out.
+     */
+    public List<HearingResultsAdded> findHearingsForHearingIds(final List<UUID> hearingIds) {
+        if (CollectionUtils.isEmpty(hearingIds)) {
+            return emptyList();
+        }
+        final Map<UUID, HearingResultedDocument> documents = hearingResultedDocumentRepository.findByHearingIdsAndLatestHearingDay(hearingIds).stream()
+                .collect(toMap(document -> document.getId().getHearingId(), identity(), (first, second) -> first));
+        if (documents.size() < hearingIds.size()) {
+            LOGGER.info("findHearingsForHearingIds found results for {} of {} hearings", documents.size(), hearingIds.size());
+        }
+        return hearingIds.stream()
+                .map(documents::get)
+                .filter(Objects::nonNull)
+                .map(this::toHearingResultsAdded)
+                .toList();
+    }
+
     private HearingResultsAdded findHearing(Supplier<HearingResultedDocument> documentFinder, Supplier<String> getLogString){
         final HearingResultedDocument document = documentFinder.get();
         if (document == null) {
@@ -138,6 +162,10 @@ public class HearingService {
             }
             return null;
         }
+        return toHearingResultsAdded(document);
+    }
+
+    private HearingResultsAdded toHearingResultsAdded(final HearingResultedDocument document) {
         final JsonObject jsonPayload = stringToJsonObjectConverter.convert(document.getPayload());
         return jsonObjectToObjectConverter.convert(jsonPayload, HearingResultsAdded.class);
     }

@@ -56,6 +56,9 @@ public class ResultsQueryView {
     private static final String RESPONSE_NAME_RESULTS_SUMMARY = "results.results-summary";
     private static final String RESPONSE_NAME_HEARING_INFORMATION_DETAILS = "results.hearing-information-details";
     private static final String RESPONSE_NAME_DEFENDANTS_TRACKING_STATUS = "results.get-defendants-tracking-status";
+    private static final String RESPONSE_NAME_HEARING_DETAILS_BY_HEARING_IDS = "results.get-hearing-details-by-hearing-ids";
+    private static final String FIELD_HEARING_IDS = "hearingIds";
+    private static final String FIELD_HEARINGS = "hearings";
     private static final String FIELD_DEFENDANT_ID = "defendantId";
     private static final String FIELD_DEFENDANT_IDS = "defendantIds";
     private static final String FIELD_HEARING_ID = "hearingId";
@@ -146,6 +149,26 @@ public class ResultsQueryView {
         LOGGER.warn("No record exists for Hearing id {}", hearingId);
         return envelopeFrom(metadataFrom(query.metadata()).withName(RESPONSE_NAME_HEARING_INFORMATION_DETAILS).build(), createObjectBuilder().build());
 
+    }
+
+    /**
+     * The results of several hearings in one call, for a comma separated list of hearing ids: each hearing as
+     * {@code results.get-hearing-details-internal} returns it, in the order of the ids. Hearings with no stored results
+     * are left out, so the list can be empty. Repeated and blank ids are ignored.
+     */
+    @Handles("results.get-hearing-details-by-hearing-ids")
+    public JsonEnvelope getHearingDetailsByHearingIds(final JsonEnvelope query) {
+        final List<UUID> hearingIds = stream(query.payloadAsJsonObject().getString(FIELD_HEARING_IDS).split(","))
+                .map(String::trim)
+                .filter(hearingId -> !hearingId.isEmpty())
+                .map(UUID::fromString)
+                .distinct()
+                .toList();
+        final JsonArrayBuilder hearings = createArrayBuilder();
+        hearingService.findHearingsForHearingIds(hearingIds)
+                .forEach(hearingResultsAdded -> hearings.add(objectToJsonObjectConverter.convert(hearingResultsAdded)));
+        return envelopeFrom(metadataFrom(query.metadata()).withName(RESPONSE_NAME_HEARING_DETAILS_BY_HEARING_IDS).build(),
+                createObjectBuilder().add(FIELD_HEARINGS, hearings).build());
     }
 
     public JsonEnvelope getDefendantsTrackingStatus(final JsonEnvelope envelope) {

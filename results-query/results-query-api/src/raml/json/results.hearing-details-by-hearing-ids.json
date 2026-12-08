@@ -1,0 +1,39 @@
+{
+  "hearings": [
+    {
+      "hearing": {
+        "id": "ab746921-d839-4867-bcf9-b41db8ebc852",
+        "jurisdictionType": "MAGISTRATES",
+        "type": {
+          "id": "ab746921-d839-4867-bcf9-b41db8ebc852",
+          "description": "a"
+        },
+        "courtCentre": {
+          "id": "ab746921-d839-4867-bcf9-b41db8ebc852",
+          "name": "a",
+          "welshName": "a",
+          "roomId": "ab746921-d839-4867-bcf9-b41db8ebc852",
+          "roomName": "a",
+          "welshRoomName": "a",
+          "address": {
+            "address1": "a",
+            "address2": "a",
+            "address3": "a",
+            "address4": "a",
+            "address5": "a",
+            "postcode": "GIR0AA"
+          }
+        },
+        "hearingLanguage": "ENGLISH",
+        "hearingDays": [
+          {
+            "sittingDay": "a",
+            "listingSequence": 0,
+            "listedDurationMinutes": 0
+          }
+        ]
+      },
+      "sharedTime": "2018-05-03T15:37:48.745Z"
+    }
+  ]
+}

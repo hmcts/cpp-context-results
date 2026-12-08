@@ -28,6 +28,7 @@ public class ResultsQueryApiAccessControlTest extends BaseDroolsAccessControlTes
     private static final String ACTION_NAME_GET_PROSECUTOR_RESULTS = "results.prosecutor-results";
     private static final String ACTION_NAME_GET_DEFENDANTS_TRACKING_RESULTS = "results.get-defendants-tracking-status";
     private static final String ACTION_NAME_GET_NCES_EMAIL_NOTIFICATION_DETAILS = "results.query.nces-email-notification-details";
+    private static final String ACTION_NAME_GET_HEARING_DETAILS_BY_HEARING_IDS = "results.get-hearing-details-by-hearing-ids";
 
     @Mock
     private UserAndGroupProvider mockUserAndGroupProvider;
@@ -115,6 +116,24 @@ public class ResultsQueryApiAccessControlTest extends BaseDroolsAccessControlTes
     @Test
     public void shouldNotAllowUnauthorisedUserToGetResultDetails() {
         final Action action = createActionFor(ACTION_NAME_GET_RESULTS_DETAILS);
+
+        final ExecutionResults results = executeRulesWith(action);
+        assertFailureOutcome(results);
+    }
+
+    @Test
+    public void shouldAllowAuthorisedUserToGetHearingDetailsByHearingIds() {
+        final Action action = createActionFor(ACTION_NAME_GET_HEARING_DETAILS_BY_HEARING_IDS);
+        given(mockUserAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, UserGroupType.resultsDetailsGroups()))
+                .willReturn(true);
+
+        final ExecutionResults results = executeRulesWith(action);
+        assertSuccessfulOutcome(results);
+    }
+
+    @Test
+    public void shouldNotAllowUnauthorisedUserToGetHearingDetailsByHearingIds() {
+        final Action action = createActionFor(ACTION_NAME_GET_HEARING_DETAILS_BY_HEARING_IDS);
 
         final ExecutionResults results = executeRulesWith(action);
         assertFailureOutcome(results);

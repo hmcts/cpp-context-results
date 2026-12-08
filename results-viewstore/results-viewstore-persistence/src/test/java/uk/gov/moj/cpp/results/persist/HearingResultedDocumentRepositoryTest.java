@@ -1,6 +1,8 @@
 package uk.gov.moj.cpp.results.persist;
 
+import static java.util.Arrays.asList;
 import static java.util.UUID.randomUUID;
+import static java.util.stream.Collectors.toMap;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.Is.is;
 import static org.junit.Assert.assertNull;
@@ -12,6 +14,7 @@ import uk.gov.moj.cpp.results.persist.entity.HearingResultedDocumentKey;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import javax.inject.Inject;
@@ -89,6 +92,24 @@ public class HearingResultedDocumentRepositoryTest extends BaseTransactionalJuni
 
         final HearingResultedDocument hearingResultedDocument = hearingResultedDocumentRepository.findByHearingIdAndLatestHearingDay(randomUUID());
         assertNull(hearingResultedDocument);
+    }
+
+    @Test
+    public void shouldFindTheLatestHearingDayOfEachHearingAndLeaveOutHearingsWithNoDocument() {
+        final UUID hearingId1 = randomUUID();
+        final UUID hearingId2 = randomUUID();
+        final UUID otherHearingId = randomUUID();
+        persistDocument(hearingId1, LocalDate.of(2018, 12, 4));
+        persistDocument(hearingId1, LocalDate.of(2018, 12, 10));
+        persistDocument(hearingId2, LocalDate.of(2018, 12, 5));
+        persistDocument(otherHearingId, LocalDate.of(2018, 12, 11));
+
+        final List<HearingResultedDocument> documents = hearingResultedDocumentRepository.findByHearingIdsAndLatestHearingDay(
+                asList(hearingId1, hearingId2, randomUUID()));
+
+        final Map<UUID, LocalDate> hearingDays = documents.stream()
+                .collect(toMap(document -> document.getId().getHearingId(), document -> document.getId().getHearingDay()));
+        assertThat(hearingDays, is(Map.of(hearingId1, LocalDate.of(2018, 12, 10), hearingId2, LocalDate.of(2018, 12, 5))));
     }
 
     private void persistDocument(final UUID hearingId, final LocalDate hearingDay) {
