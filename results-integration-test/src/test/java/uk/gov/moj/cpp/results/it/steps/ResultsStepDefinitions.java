@@ -8,6 +8,7 @@ import static com.jayway.jsonpath.matchers.JsonPathMatchers.withJsonPath;
 import static java.lang.String.format;
 import static java.util.Optional.empty;
 import static java.util.concurrent.TimeUnit.SECONDS;
+import static java.util.stream.Collectors.joining;
 import static javax.ws.rs.core.Response.Status.OK;
 import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
 import static org.awaitility.Awaitility.await;
@@ -68,6 +69,7 @@ public class ResultsStepDefinitions extends AbstractStepDefinitions {
     private static final String CONTENT_TYPE_HEARING_DETAILS = "application/vnd.results.hearing-details+json";
     private static final String CONTENT_TYPE_HEARING_INFORMATION_DETAILS = "application/vnd.results.hearing-information-details+json";
     private static final String CONTENT_TYPE_HEARING_DETAILS_INTERNAL = "application/vnd.results.hearing-details-internal+json";
+    private static final String CONTENT_TYPE_HEARINGS_DETAILS = "application/vnd.results.hearings-details+json";
     private static final String CONTENT_TYPE_RESULTS_SUMMARY = "application/vnd.results.results-summary+json";
     private static final String CONTENT_TYPE_DEFENDANT_TRACKING_STATUS = "application/vnd.results.get-defendants-tracking-status+json";
     private static final String CONTENT_TYPE_NCES_EMAIL_NOTIFICATION_DETAILS = "application/vnd.results.query.nces-email-notification-details+json";
@@ -323,6 +325,19 @@ public class ResultsStepDefinitions extends AbstractStepDefinitions {
                         payload().isJson(allOf(matchers))
                 );
 
+    }
+
+    public static void getHearingsDetailsForHearingIds(final List<UUID> hearingIds, final Matcher... matchers) {
+
+        final String hearingIdsParameter = hearingIds.stream().map(UUID::toString).collect(joining(","));
+        final String url = format("%s%s", BASE_URI,
+                getProperty("results.get-hearings-details", hearingIdsParameter));
+
+        pollWithDefaults(requestParams(url, CONTENT_TYPE_HEARINGS_DETAILS).withHeader(USER_ID, getLoggedInUser()).build())
+                .until(
+                        status().is(OK),
+                        payload().isJson(allOf(matchers))
+                );
     }
 
     public static void whenResultsAreTraced(final String payload) {

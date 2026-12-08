@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-04/schema#",
-  "id": "http://justice.gov.uk/json/schemas/results/results.hearings-details-internal.json",
+  "id": "http://justice.gov.uk/json/schemas/results/results.hearings-details.json",
   "type": "object",
   "properties": {
     "hearings": {

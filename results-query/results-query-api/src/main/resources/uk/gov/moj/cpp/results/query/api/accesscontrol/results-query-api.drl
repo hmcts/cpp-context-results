@@ -63,10 +63,10 @@ rule "Query - API - results.get-hearing-details-internal"
     $outcome.setSuccess(true);
 end
 
-rule "Query - API - results.get-hearings-details-internal"
+rule "Query - API - results.get-hearings-details"
   when
     $outcome: Outcome();
-    $action: Action(name == "results.get-hearings-details-internal");
+    $action: Action(name == "results.get-hearings-details");
     eval(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups($action, resultsDetailsGroups()));
   then
     $outcome.setSuccess(true);

@@ -56,7 +56,7 @@ public class ResultsQueryView {
     private static final String RESPONSE_NAME_RESULTS_SUMMARY = "results.results-summary";
     private static final String RESPONSE_NAME_HEARING_INFORMATION_DETAILS = "results.hearing-information-details";
     private static final String RESPONSE_NAME_DEFENDANTS_TRACKING_STATUS = "results.get-defendants-tracking-status";
-    private static final String RESPONSE_NAME_HEARINGS_DETAILS_INTERNAL = "results.get-hearings-details-internal";
+    private static final String RESPONSE_NAME_HEARINGS_DETAILS = "results.get-hearings-details";
     private static final String FIELD_HEARING_IDS = "hearingIds";
     private static final String FIELD_HEARINGS = "hearings";
     private static final String FIELD_DEFENDANT_ID = "defendantId";
@@ -156,8 +156,8 @@ public class ResultsQueryView {
      * {@code results.get-hearing-details-internal} returns it, in the order of the ids. Hearings with no stored results
      * are left out, so the list can be empty. Repeated and blank ids are ignored.
      */
-    @Handles("results.get-hearings-details-internal")
-    public JsonEnvelope getHearingsDetailsInternal(final JsonEnvelope query) {
+    @Handles("results.get-hearings-details")
+    public JsonEnvelope getHearingsDetails(final JsonEnvelope query) {
         final List<UUID> hearingIds = stream(query.payloadAsJsonObject().getString(FIELD_HEARING_IDS).split(","))
                 .map(String::trim)
                 .filter(hearingId -> !hearingId.isEmpty())
@@ -167,7 +167,7 @@ public class ResultsQueryView {
         final JsonArrayBuilder hearings = createArrayBuilder();
         hearingService.findHearingsForHearingIds(hearingIds)
                 .forEach(hearingResultsAdded -> hearings.add(objectToJsonObjectConverter.convert(hearingResultsAdded)));
-        return envelopeFrom(metadataFrom(query.metadata()).withName(RESPONSE_NAME_HEARINGS_DETAILS_INTERNAL).build(),
+        return envelopeFrom(metadataFrom(query.metadata()).withName(RESPONSE_NAME_HEARINGS_DETAILS).build(),
                 createObjectBuilder().add(FIELD_HEARINGS, hearings).build());
     }
 

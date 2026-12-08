@@ -93,7 +93,7 @@ protocols: [ HTTP, HTTPS ]
                         schema: !include json/schema/results.hearing-details.json
                         example: !include json/results.hearing-details.json
 
-/hearingsDetails/internal:
+/hearingsDetails:
     get:
         description: |
             Return the results of several hearings in one call, each as /hearingDetails/internal/{hearingId} returns it,
@@ -101,8 +101,8 @@ protocols: [ HTTP, HTTPS ]
             Callers should limit how many ids they send in one call to keep the URL short enough.
             ...
             (mapping):
-                responseType: application/vnd.results.hearings-details-internal+json
-                name: results.get-hearings-details-internal
+                responseType: application/vnd.results.hearings-details+json
+                name: results.get-hearings-details
             ...
         queryParameters:
             hearingIds:
@@ -113,9 +113,9 @@ protocols: [ HTTP, HTTPS ]
             200:
                 description: OK
                 body:
-                     application/vnd.results.hearings-details-internal+json:
-                        schema: !include json/schema/results.hearings-details-internal.json
-                        example: !include json/results.hearings-details-internal.json
+                     application/vnd.results.hearings-details+json:
+                        schema: !include json/schema/results.hearings-details.json
+                        example: !include json/results.hearings-details.json
 
 /informant-register/request/{requestStatus}:
   uriParameters:
