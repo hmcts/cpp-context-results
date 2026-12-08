@@ -37,7 +37,7 @@ import static uk.gov.moj.cpp.results.it.steps.ResultsStepDefinitions.getHearingD
 import static uk.gov.moj.cpp.results.it.steps.ResultsStepDefinitions.getHearingDetailsForHearingId;
 import static uk.gov.moj.cpp.results.it.steps.ResultsStepDefinitions.getHearingDetailsForHearingIdAndHearingDate;
 import static uk.gov.moj.cpp.results.it.steps.ResultsStepDefinitions.getInternalHearingDetailsForHearingId;
-import static uk.gov.moj.cpp.results.it.steps.ResultsStepDefinitions.getHearingsDetailsForHearingIds;
+import static uk.gov.moj.cpp.results.it.steps.ResultsStepDefinitions.getHearingDetailsByHearingIds;
 import static uk.gov.moj.cpp.results.it.steps.ResultsStepDefinitions.getSummariesByDate;
 import static uk.gov.moj.cpp.results.it.steps.ResultsStepDefinitions.hearingResultsHaveBeenSharedV2;
 import static uk.gov.moj.cpp.results.it.steps.ResultsStepDefinitions.thenReturnsBadRequestForResultsSummaryWithoutFromDate;
@@ -795,7 +795,7 @@ public class HearingResultedIT {
         final UUID hearingIdWithNoResults = randomUUID();
 
         // asked for in a different order to the one they were shared in, with an id that has no results and a repeated id
-        getHearingsDetailsForHearingIds(List.of(secondHearingId, hearingIdWithNoResults, firstHearingId, secondHearingId),
+        getHearingDetailsByHearingIds(List.of(secondHearingId, hearingIdWithNoResults, firstHearingId, secondHearingId),
                 withJsonPath("$.hearings", hasSize(2)),
                 withJsonPath("$.hearings[0].hearing.id", equalTo(secondHearingId.toString())),
                 withJsonPath("$.hearings[0].sharedTime", notNullValue()),

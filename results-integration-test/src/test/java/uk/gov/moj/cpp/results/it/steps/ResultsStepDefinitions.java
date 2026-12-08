@@ -69,7 +69,7 @@ public class ResultsStepDefinitions extends AbstractStepDefinitions {
     private static final String CONTENT_TYPE_HEARING_DETAILS = "application/vnd.results.hearing-details+json";
     private static final String CONTENT_TYPE_HEARING_INFORMATION_DETAILS = "application/vnd.results.hearing-information-details+json";
     private static final String CONTENT_TYPE_HEARING_DETAILS_INTERNAL = "application/vnd.results.hearing-details-internal+json";
-    private static final String CONTENT_TYPE_HEARINGS_DETAILS = "application/vnd.results.hearings-details+json";
+    private static final String CONTENT_TYPE_HEARING_DETAILS_BY_HEARING_IDS = "application/vnd.results.hearing-details-by-hearing-ids+json";
     private static final String CONTENT_TYPE_RESULTS_SUMMARY = "application/vnd.results.results-summary+json";
     private static final String CONTENT_TYPE_DEFENDANT_TRACKING_STATUS = "application/vnd.results.get-defendants-tracking-status+json";
     private static final String CONTENT_TYPE_NCES_EMAIL_NOTIFICATION_DETAILS = "application/vnd.results.query.nces-email-notification-details+json";
@@ -327,13 +327,13 @@ public class ResultsStepDefinitions extends AbstractStepDefinitions {
 
     }
 
-    public static void getHearingsDetailsForHearingIds(final List<UUID> hearingIds, final Matcher... matchers) {
+    public static void getHearingDetailsByHearingIds(final List<UUID> hearingIds, final Matcher... matchers) {
 
         final String hearingIdsParameter = hearingIds.stream().map(UUID::toString).collect(joining(","));
         final String url = format("%s%s", BASE_URI,
-                getProperty("results.get-hearings-details", hearingIdsParameter));
+                getProperty("results.get-hearing-details-by-hearing-ids", hearingIdsParameter));
 
-        pollWithDefaults(requestParams(url, CONTENT_TYPE_HEARINGS_DETAILS).withHeader(USER_ID, getLoggedInUser()).build())
+        pollWithDefaults(requestParams(url, CONTENT_TYPE_HEARING_DETAILS_BY_HEARING_IDS).withHeader(USER_ID, getLoggedInUser()).build())
                 .until(
                         status().is(OK),
                         payload().isJson(allOf(matchers))
