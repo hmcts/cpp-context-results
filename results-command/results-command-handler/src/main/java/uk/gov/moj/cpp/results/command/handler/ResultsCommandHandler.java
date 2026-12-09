@@ -80,6 +80,7 @@ import javax.json.JsonValue;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -489,18 +490,38 @@ public class ResultsCommandHandler extends AbstractCommandHandler {
         return false;
     }
 
-    private String getApplicationResult(Hearing hearing) {
-        String result = null;
-        if (ofNullable(hearing).isPresent() && ofNullable(hearing.getCourtApplications()).isPresent()) {
-            result = hearing.getCourtApplications().stream()
-                    .map(CourtApplication::getJudicialResults)
-                    .filter(Objects::nonNull)
-                    .flatMap(List::stream)
-                    .map(JudicialResult::getResultText)
-                    .filter(rt -> !rt.contains(StringUtils.LF))
-                    .collect(joining(StringUtils.LF));
+    private String getApplicationResult(final Hearing hearing) {
+        if (isNull(hearing) || isNull(hearing.getCourtApplications())) {
+            return null;
         }
+        final String result = hearing.getCourtApplications().stream()
+                .map(CourtApplication::getJudicialResults)
+                .filter(Objects::nonNull)
+                .flatMap(List::stream)
+                .map(ResultsCommandHandler::toApplicationResultLine)
+                .filter(StringUtils::isNotBlank)
+                .distinct()
+                .collect(joining(StringUtils.LF));
         return isNotEmpty(result) ? result : null;
+    }
+
+    /**
+     * One notice line per result: the label, plus the resultText only when it adds detail on a single line.
+     * Multi-line texts are roll-ups whose detail comes from the child results.
+     * Labels match how the other NCES application notices (granted, reopened, allowed) show results;
+     * see {@code ApplicationNCESEventsHelper.buildNewApplicationResultsFromTrackRequest}.
+     */
+    private static String toApplicationResultLine(final JudicialResult judicialResult) {
+        final String label = StringUtils.trimToEmpty(judicialResult.getLabel());
+        final String text = StringUtils.trimToEmpty(judicialResult.getResultText());
+        if (label.isEmpty()) {
+            return StringUtils.substringBefore(text, StringUtils.LF).trim();
+        }
+        final boolean headerOnly = text.isEmpty()
+                || text.contains(StringUtils.LF)
+                || text.equalsIgnoreCase(label)
+                || Strings.CI.endsWith(text, " - " + label);
+        return headerOnly ? label : label + ": " + text;
     }
 
     private String getOriginalDateOfOffence(ResultsAggregate resultsAggregate) {
