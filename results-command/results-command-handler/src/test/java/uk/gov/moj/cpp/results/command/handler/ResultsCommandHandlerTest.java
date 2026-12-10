@@ -54,6 +54,7 @@ import uk.gov.justice.core.courts.HearingApplicationEjected;
 import uk.gov.justice.core.courts.HearingCaseEjected;
 import uk.gov.justice.core.courts.HearingResultsAdded;
 import uk.gov.justice.core.courts.HearingResultsAddedForDay;
+import uk.gov.justice.core.courts.JudicialResult;
 import uk.gov.justice.core.courts.JurisdictionType;
 import uk.gov.justice.core.courts.Offence;
 import uk.gov.justice.core.courts.Person;
@@ -927,61 +928,96 @@ public class ResultsCommandHandlerTest {
         assertThat(jsonEnvelopeList.get(0).metadata().name(), is("results.event.hearing-financial-results-tracked"));
     }
 
-    @Test
-    public void shouldTrackResultWhenApplicationIsUpdated() throws Exception {
-        final String offenceId = UUID.randomUUID().toString();
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("updatedApplicationScenarios")
+    void shouldTrackResultWhenApplicationIsUpdated(final String scenario, final String applicationType, final List<JudicialResult> judicialResults,
+                                                   final String expectedSubject, final String expectedApplicationResult) throws Exception {
+        final List<JsonEnvelope> events = trackResultForUpdatedApplication(applicationType, judicialResults);
 
-        final String payload = FileUtil.getPayload(TEMPLATE_PAYLOAD_9_WITH_UPDATED_APPLICATION).replaceAll("OFFENCE_ID", offenceId);
-        final JsonEnvelope envelope = envelopeFrom(metadataOf(metadataId, "results.command.track-results"),
-                FileUtil.convertStringToJson(payload));
+        assertThat(events.size(), is(2));
+        assertThat(events.get(0).metadata().name(), is("results.event.hearing-financial-results-tracked"));
+        assertThat(events.get(1).metadata().name(), is("results.event.marked-aggregate-send-email-when-account-received"));
+        final JsonObject email = events.get(1).payloadAsJsonObject();
+        assertThat(email.getString("subject"), is(expectedSubject));
+        assertThat(email.getString("dateDecisionMade"), is("01-01-2021"));
+        assertThat(email.getString("defendantName"), is("defendantName"));
+        assertThat(email.getString("applicationResult"), is(expectedApplicationResult));
+    }
 
-        final JsonObject hearingPayload = getPayload(TEMPLATE_RESULT_AGGREGATE_FOR_NEXH_WITH_LINE_FEED);
-        Hearing hearingObject = jsonObjectToObjectConverter.convert((JsonObject) hearingPayload.get("hearing"), Hearing.class);
-        when(this.resultsAggregateSpy.getHearing()).thenReturn(hearingObject);
+    static Stream<Arguments> updatedApplicationScenarios() {
+        final String magistratesHearing = "hearing on 15/01/2027 at 10:00 in Courtroom 01, Northfield Magistrates' Court";
+        final String crownHearing = "hearing on 22/01/2027 at 10:00 in Courtroom 03, Northfield Crown Court";
+        return Stream.of(
+                arguments("statutory declaration adjourned, defendant to attend", "STAT_DEC", List.of(
+                                result("Adjournment", "A - Adjournment\nAdjourned for " + magistratesHearing + ". Reason: To attend or a warrant to issue."),
+                                result("To attend or a warrant to issue", "To attend or a warrant to issue"),
+                                result("Next hearing in magistrates' court", magistratesHearing)),
+                        "STATUTORY DECLARATION UPDATED",
+                        "Adjournment\nTo attend or a warrant to issue\nNext hearing in magistrates' court: " + magistratesHearing),
+                arguments("statutory declaration adjourned, next hearing rolled up", "STAT_DEC", List.of(
+                                result("Adjournment", "A - Adjournment\nAdjourned for " + magistratesHearing),
+                                result("Next hearing", "NEXH - Next hearing\n" + magistratesHearing),
+                                result("Next hearing in magistrates' court", magistratesHearing)),
+                        "STATUTORY DECLARATION UPDATED",
+                        "Adjournment\nNext hearing\nNext hearing in magistrates' court: " + magistratesHearing),
+                arguments("application to reopen granted, offences adjourned", "REOPEN", List.of(
+                                result("Case reopened", "ROPENED - Case reopened\nCase reopened Section 155\nDriving endorsement to be removed"),
+                                result("Driving endorsement to be removed", "Driving endorsement to be removed")),
+                        "APPLICATION TO REOPEN UPDATED",
+                        "Case reopened\nDriving endorsement to be removed"),
+                arguments("appeal application adjourned to the Crown Court", "APPEAL", List.of(
+                                result("Adjournment", "A - Adjournment\nAdjourned for " + crownHearing),
+                                result("Next hearing in Crown Court", crownHearing)),
+                        "APPEAL APPLICATION UPDATED",
+                        "Adjournment\nNext hearing in Crown Court: " + crownHearing));
+    }
 
-        Offence offence = hearingObject.getCourtApplications().stream()
+    private static JudicialResult result(final String label, final String resultText) {
+        return JudicialResult.judicialResult()
+                .withJudicialResultId(randomUUID())
+                .withLabel(label)
+                .withResultText(resultText)
+                .build();
+    }
+
+    private List<JsonEnvelope> trackResultForUpdatedApplication(final String applicationType, final List<JudicialResult> judicialResults) throws Exception {
+        final String offenceId = randomUUID().toString();
+        final String payload = FileUtil.getPayload(TEMPLATE_PAYLOAD_9_WITH_UPDATED_APPLICATION)
+                .replaceAll("OFFENCE_ID", offenceId)
+                .replace("\"STAT_DEC\"", "\"" + applicationType + "\"");
+        final JsonEnvelope envelope = envelopeFrom(metadataOf(metadataId, "results.command.track-results"), FileUtil.convertStringToJson(payload));
+
+        final Hearing hearing = jsonObjectToObjectConverter.convert(
+                getPayload(TEMPLATE_RESULT_AGGREGATE_FOR_NEXH_WITH_LINE_FEED).getJsonObject("hearing"), Hearing.class);
+        final Offence applicationOffence = hearing.getCourtApplications().stream()
                 .map(CourtApplication::getCourtApplicationCases).flatMap(List::stream)
-                .filter(courtApplicationCase -> Objects.nonNull(courtApplicationCase.getOffences()))
-                .map(CourtApplicationCase::getOffences).flatMap(List::stream).collect(toList()).get(0);
+                .map(CourtApplicationCase::getOffences).filter(Objects::nonNull).flatMap(List::stream)
+                .findFirst().orElseThrow();
+        hearing.getCourtApplications().forEach(application -> setField(application, "judicialResults", judicialResults));
 
-        Map<UUID, OffenceResultsDetails> offenceResultsDetails = Collections.singletonMap(
-                UUID.fromString(offenceId),
-                OffenceResultsDetails.offenceResultsDetails()
-                        .withOffenceId(offence.getId())
-                        .withImpositionOffenceDetails("ImpositionOffenceDetails")
-                        .withOffenceTitle("OffenceTitle")
-                        .withIsFinancial(true).build());
-
-        CorrelationItem correlationItem = CorrelationItem.correlationItem()
+        final OffenceResultsDetails offenceResultsDetails = OffenceResultsDetails.offenceResultsDetails()
+                .withOffenceId(applicationOffence.getId())
+                .withImpositionOffenceDetails("ImpositionOffenceDetails")
+                .withOffenceTitle("OffenceTitle")
+                .withIsFinancial(true).build();
+        final CorrelationItem correlationItem = CorrelationItem.correlationItem()
                 .withAccountCorrelationId(randomUUID())
                 .withAccountNumber("AccountNumber")
                 .withOffenceResultsDetailsList(emptyList())
                 .withAccountDivisionCode("Code").build();
-        LinkedList<CorrelationItem> list = new LinkedList<>();
-        list.add(correlationItem);
-
-        setField(this.hearingFinancialResultsAggregateSpy, "caseOffenceResultsDetails", offenceResultsDetails);
-        setField(this.hearingFinancialResultsAggregateSpy, "correlationItemList", list);
+        setField(hearingFinancialResultsAggregateSpy, "caseOffenceResultsDetails", Map.of(fromString(offenceId), offenceResultsDetails));
+        setField(hearingFinancialResultsAggregateSpy, "correlationItemList", new LinkedList<>(List.of(correlationItem)));
+        setField(resultsAggregateSpy, "hearing", hearing);
 
         when(eventSource.getStreamById(any())).thenReturn(eventStream);
-        when(this.aggregateService.get(any(), eq(HearingFinancialResultsAggregate.class))).thenReturn(hearingFinancialResultsAggregateSpy);
-        when(this.aggregateService.get(any(), eq(ResultsAggregate.class))).thenReturn(resultsAggregateSpy);
+        when(aggregateService.get(any(), eq(HearingFinancialResultsAggregate.class))).thenReturn(hearingFinancialResultsAggregateSpy);
+        when(aggregateService.get(any(), eq(ResultsAggregate.class))).thenReturn(resultsAggregateSpy);
 
-        setField(this.resultsAggregateSpy, "hearing", hearingObject);
         resultsCommandHandler.trackResult(envelope);
+
         verify(eventStream).append(streamArgumentCaptor.capture());
-        final List<JsonEnvelope> jsonEnvelopeList = convertStreamToEventList(streamArgumentCaptor.getAllValues());
-        assertThat(jsonEnvelopeList.size(), is(2));
-        assertThat(jsonEnvelopeList.get(0).metadata().name(), is("results.event.hearing-financial-results-tracked"));
-
-        String s = "PDATE - Pay by date\\nPay by date. Date to pay in full by: 22/12/2023.\",\"title\":\"Keep a vehicle without a valid vehicle licence\"}]";
-        assertThat(jsonEnvelopeList.get(1).metadata().name(), is("results.event.marked-aggregate-send-email-when-account-received"));
-        assertThat(jsonEnvelopeList.get(1).payloadAsJsonObject().getString("subject"), is("STATUTORY DECLARATION UPDATED"));
-        assertThat(jsonEnvelopeList.get(1).payloadAsJsonObject().getString("dateDecisionMade"), is("01-01-2021"));
-        assertThat(jsonEnvelopeList.get(1).payloadAsJsonObject().getString("defendantName"), is("defendantName"));
-        assertThat(jsonEnvelopeList.get(1).payloadAsJsonObject().getString("applicationResult"), is("hearing on 18/04/2024 at 10:00 in Courtroom 02, Lavender Hill Magistrates' Court"));
+        return convertStreamToEventList(streamArgumentCaptor.getAllValues());
     }
-
 
     @Test
     public void shouldTrackResultWhenResultAggregateHearingOffencesAreEmpty() throws Exception {

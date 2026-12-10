@@ -491,8 +491,7 @@ public class StagingEnforcementIT {
         assertThat(jsonResponse.getString(MASTER_DEFENDANT_ID), is(masterDefendantId));
         assertThat(jsonResponse.getString(DIVISION_CODE), is("DIV01"));
         assertThat(jsonResponse.getString(DEFENDANT_DATE_OF_BIRTH), is(DEFENDANT_DATE_OF_BIRTH_VALUE));
-        assertThat(jsonResponse.getString(APPLICATION_RESULT), is("STDEC - Statutory Declaration Statutory declaration made under Section 14 of the Magistrates' Courts Act 1980. "));
-        System.out.println(jsonResponse.getString(APPLICATION_RESULT));
+        assertThat(jsonResponse.getString(APPLICATION_RESULT), is("Statutory Declaration"));
     }
 
     @Test
