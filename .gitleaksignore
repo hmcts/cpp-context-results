@@ -17,3 +17,5 @@
 # once that has reached main these two entries can be deleted.
 results-event/results-event-processor/src/main/java/uk/gov/moj/cpp/results/event/service/InformantRegisterQueuePublisher.java:internal-urls:113
 results-event/results-event-processor/src/main/java/uk/gov/moj/cpp/results/event/service/InformantRegisterQueuePublisher.java:internal-urls:117
+19c24028592a9257e8b4687a9acde2097741b209:results-event/results-event-processor/src/main/java/uk/gov/moj/cpp/results/event/service/InformantRegisterQueuePublisher.java:internal-urls:113
+19c24028592a9257e8b4687a9acde2097741b209:results-event/results-event-processor/src/main/java/uk/gov/moj/cpp/results/event/service/InformantRegisterQueuePublisher.java:internal-urls:117
